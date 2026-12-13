@@ -20,6 +20,23 @@ npm run build
 - `/` home
 - `/services` massage services with the interactive treatments panel
 - `/contact` contact form (no backend yet, see `src/lib/contact.js`)
+- `/book` booking preview: treatment, calendar and contact details; no health intake
+- `/intake` standalone health intake, consent and signature preview
+
+Booking and intake are public, separately shareable pages. Both support review only:
+submission is disabled until a backend is selected. Calendar times are examples,
+not live availability; neither page sends, saves or reserves anything.
+The existing `/book?treatment=swedish` service-selection links still work.
+
+Backend choice and the later Booking Links management screen are tracked in
+[`docs/booking-roadmap.md`](docs/booking-roadmap.md).
+
+## Browser tests
+
+```bash
+npx playwright install chromium
+npm test
+```
 
 ## Deploy
 

@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTreatments } from '../lib/treatments'
-import { sessionLengths, businessTimeZone } from '../data/availability'
-import { getBookedSlots, submitBooking, studioNow, formatDate, formatTime, formatDuration } from '../lib/booking'
+import { sessionLengths } from '../data/availability'
+import { getBookedSlots, formatDate, formatTime, formatDuration } from '../lib/booking'
 import DateTimePicker from '../components/booking/DateTimePicker'
-import IntakeForm, { emptyIntake, validateIntake, ReturningForm, validateReturning } from '../components/booking/IntakeForm'
-import { intakeValidMonths } from '../data/intake'
-import { Radio, Reveal, labelClass } from '../components/form'
-import { Button } from '../components/ui'
+import BookingDetailsForm from '../components/booking/BookingDetailsForm'
+import { emptyBookingDetails, validateBookingDetails } from '../lib/bookingDetails'
 
 function Stepper({ step, onJump, steps }) {
   return (
@@ -78,8 +76,6 @@ function SummaryRow({ label, children }) {
   )
 }
 
-const usDate = (key) => { const [y, m, d] = key.split('-'); return `${m}/${d}/${y}` }
-
 export default function BookingPage() {
   const [params] = useSearchParams()
   const { treatments, loading: treatmentsLoading } = useTreatments()
@@ -90,22 +86,15 @@ export default function BookingPage() {
   const [duration, setDuration] = useState(sessionLengths[0])
   const [slot, setSlot] = useState({ date: null, time: null })
   const [clientType, setClientType] = useState('') // 'new' | 'returning'
-  const [recentIntake, setRecentIntake] = useState('') // returning only: 'yes' | 'no' | 'unsure'
   const [booked, setBooked] = useState([])
-  const [intake, setIntake] = useState(emptyIntake)
+  const [details, setDetails] = useState(emptyBookingDetails)
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('idle') // idle | sending | sent | error
   const topRef = useRef(null)
 
-  const today = studioNow().date
   const treatment = treatments.find((t) => t.id === treatmentId)
 
-  // New clients, and returning clients whose last intake form is older than
-  // `intakeValidMonths` (or who aren't sure), fill out the full form.
-  // Later, with Sanity: look up the client's last intake date by email instead of asking.
-  const fullIntake = clientType !== 'returning' || recentIntake !== 'yes'
-  const steps = ['Session', 'Date & time', fullIntake ? 'Intake form' : 'Your details', 'Review']
-  const clientReady = clientType === 'new' || (clientType === 'returning' && recentIntake)
+  const steps = ['Session', 'Date & time', 'Your details', 'Review']
+  const clientReady = clientType === 'new' || clientType === 'returning'
 
   useEffect(() => { getBookedSlots().then(setBooked) }, [])
 
@@ -114,8 +103,8 @@ export default function BookingPage() {
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  const nextFromIntake = () => {
-    const found = fullIntake ? validateIntake(intake) : validateReturning(intake)
+  const nextFromDetails = () => {
+    const found = validateBookingDetails(details)
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) {
@@ -127,62 +116,6 @@ export default function BookingPage() {
     go(3)
   }
 
-  const confirm = async () => {
-    setStatus('sending')
-    const v = intake
-    const booking = {
-      appointment: {
-        treatmentId: treatment.id,
-        treatment: treatment.title,
-        durationMinutes: duration,
-        date: slot.date,
-        startTime: formatTime(slot.time),
-        startMinutes: slot.time,
-        timeZone: businessTimeZone,
-      },
-      client: fullIntake
-        ? {
-            type: clientType, // 'new' | 'returning'
-            fullName: v.fullName, dateOfBirth: v.dob, phone: v.phone, email: v.email,
-            address: { street: v.street, city: v.city, state: v.state, zip: v.zip },
-            emergencyContact: { name: v.emergencyName, phone: v.emergencyPhone },
-          }
-        : { type: clientType, fullName: v.fullName, phone: v.phone, email: v.email },
-      intake: fullIntake
-        ? {
-            // 'new' = first visit, 'renewed' = returning client whose form was out of date
-            status: clientType === 'new' ? 'new' : 'renewed',
-            health: {
-              conditions: v.conditions.filter((c) => c !== 'Other'),
-              otherCondition: v.conditions.includes('Other') ? v.conditionsOther : '',
-              concerns: v.concerns,
-              medications: v.medications,
-            },
-            preferences: { pressure: v.pressure, focusAreas: v.focusAreas, avoidAreas: v.avoidAreas },
-            allergies: {
-              hasAllergies: v.hasAllergies === 'yes',
-              items: v.hasAllergies === 'yes' ? v.allergyItems.filter((a) => a !== 'Other') : [],
-              other: v.hasAllergies === 'yes' && v.allergyItems.includes('Other') ? v.allergyOther : '',
-              details: v.hasAllergies === 'yes' ? v.allergyDetails : '',
-            },
-            consent: { agreed: v.consent, signature: v.signature, signedDate: today },
-          }
-        : {
-            // Returning client who says their last form is within `intakeValidMonths`
-            status: 'on-file',
-            changesSinceLastVisit: v.changes,
-          },
-      submittedAt: new Date().toISOString(),
-    }
-    try {
-      await submitBooking(booking)
-      setStatus('sent')
-      requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-    } catch {
-      setStatus('error')
-    }
-  }
-
   const appointmentLine = treatment && slot.time != null &&
     `${formatDate(slot.date)} · ${formatTime(slot.time)} · ${formatDuration(duration)}`
 
@@ -191,29 +124,16 @@ export default function BookingPage() {
       <section className="bg-cream px-6 pt-28 pb-14 text-center md:pt-32">
         <h1 className="font-display text-4xl uppercase tracking-wide md:text-6xl">Book a session</h1>
         <p className="mx-auto mt-8 max-w-xl text-sm uppercase leading-relaxed tracking-[0.08em] text-slate-blue/85">
-          Choose your treatment and a time that suits you, then tell me a little about yourself so your session fits what your body needs.
+          Choose your treatment and a time that suits you, then enter your contact details. Health history and consent are completed separately on the intake form.
         </p>
       </section>
 
       <section ref={topRef} className="scroll-mt-20 bg-cream px-6 pb-28 lg:px-12">
         <div className="mx-auto max-w-5xl">
-          {status === 'sent' ? (
-            <div className="animate-treatment-in mx-auto max-w-2xl rounded-2xl bg-slate-blue p-8 text-center text-cream sm:p-12" role="status">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-cream/40">
-                <svg viewBox="0 0 16 16" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-                  <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <h2 className="mt-6 font-display text-3xl uppercase tracking-wide text-white">Request received</h2>
-              <p className="mt-4 text-sm uppercase leading-relaxed tracking-[0.08em] text-cream/85">
-                Thank you, {intake.fullName.split(' ')[0]}. Your booking request for {treatment.title} on {appointmentLine} has been sent.
-                I'll confirm your appointment by email at {intake.email}.
-              </p>
-              <Button href="/" variant="cream" className="mt-8">Back to home</Button>
-            </div>
-          ) : (
-            <>
-              <Stepper step={step} onJump={go} steps={steps} />
+          <p className="mb-10 rounded-xl border border-slate-blue/20 bg-white/25 px-5 py-4 text-xs uppercase leading-relaxed tracking-[0.06em]" role="note">
+            Preview only — online booking is not connected. Times are examples, not live availability. Nothing is sent, saved, or reserved.
+          </p>
+          <Stepper step={step} onJump={go} steps={steps} />
 
               <div key={step} className="animate-treatment-in mt-14">
                 {/* STEP 1: session */}
@@ -287,30 +207,9 @@ export default function BookingPage() {
                       })}
                     </div>
 
-                    <Reveal open={clientType === 'returning'}>
-                      <div className="pt-8">
-                        <fieldset>
-                          <legend className={labelClass}>
-                            Have you filled out the intake form in the last {intakeValidMonths} months?
-                          </legend>
-                          <div className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
-                            <Radio name="recentIntake" value="yes" checked={recentIntake === 'yes'} onChange={() => setRecentIntake('yes')}>Yes</Radio>
-                            <Radio name="recentIntake" value="no" checked={recentIntake === 'no'} onChange={() => setRecentIntake('no')}>No</Radio>
-                            <Radio name="recentIntake" value="unsure" checked={recentIntake === 'unsure'} onChange={() => setRecentIntake('unsure')}>Not sure</Radio>
-                          </div>
-                        </fieldset>
-                      </div>
-                    </Reveal>
-
-                    {clientReady && (
-                      <p key={`${clientType}-${recentIntake}`} className="animate-treatment-in mt-8 max-w-2xl rounded-xl border border-slate-blue/20 bg-white/25 px-5 py-4 text-xs uppercase leading-relaxed tracking-[0.06em] text-slate-blue/85">
-                        {fullIntake
-                          ? clientType === 'new'
-                            ? 'As a new client, you’ll fill out a short intake form about your health and preferences after picking a time.'
-                            : `Since your last form may be more than ${intakeValidMonths} months old, you’ll fill out a fresh intake form after picking a time.`
-                          : 'Your intake form is still on file, so you’ll only need to confirm your contact details and note anything that has changed.'}
-                      </p>
-                    )}
+                    <p className="mt-8 text-xs uppercase leading-relaxed tracking-[0.06em] text-slate-blue/85">
+                      Intake is separate from booking. You can complete it at <Link to="/intake" className="underline underline-offset-4">the intake form</Link>.
+                    </p>
 
                     <NavButtons onNext={() => go(1)} nextDisabled={!treatment || !clientReady} />
                   </div>
@@ -330,23 +229,17 @@ export default function BookingPage() {
                   </div>
                 )}
 
-                {/* STEP 3: intake form */}
+                {/* STEP 3: contact details only; intake has its own route. */}
                 {step === 2 && (
                   <div>
-                    <h2 className="font-display text-2xl uppercase tracking-wide md:text-3xl">
-                      {fullIntake ? 'Client intake form' : 'Welcome back'}
-                    </h2>
+                    <h2 className="font-display text-2xl uppercase tracking-wide md:text-3xl">Your details</h2>
                     <p className="mt-3 text-xs uppercase leading-relaxed tracking-[0.08em] text-slate-blue/75">
-                      {fullIntake
-                        ? 'This helps me plan a safe, effective session. Fields marked by an error are required.'
-                        : 'Your intake form is on file. Just confirm your details and let me know if anything has changed.'}
+                      Enter your contact details for this booking. Health history and consent belong on the separate intake form.
                     </p>
                     <div className="mt-10">
-                      {fullIntake
-                        ? <IntakeForm values={intake} setValues={setIntake} errors={errors} setErrors={setErrors} signedDate={usDate(today)} />
-                        : <ReturningForm values={intake} setValues={setIntake} errors={errors} setErrors={setErrors} />}
+                      <BookingDetailsForm values={details} setValues={setDetails} errors={errors} setErrors={setErrors} />
                     </div>
-                    <NavButtons onBack={() => go(1)} onNext={nextFromIntake} nextLabel="Review booking" />
+                    <NavButtons onBack={() => go(1)} onNext={nextFromDetails} nextLabel="Review booking" />
                   </div>
                 )}
 
@@ -376,48 +269,15 @@ export default function BookingPage() {
                       </button>
                     </div>
                     <dl className="mt-4">
-                      <SummaryRow label="Client">
-                        {clientType === 'new' ? 'New client'
-                          : fullIntake ? 'Returning client · updated intake form' : 'Returning client · intake form on file'}
-                      </SummaryRow>
-                      <SummaryRow label="Name">{intake.fullName}</SummaryRow>
-                      <SummaryRow label="Phone / Email">{intake.phone} · {intake.email}</SummaryRow>
-                      {!fullIntake && (
-                        <SummaryRow label="Changes since last visit">{intake.changes.trim() || 'Nothing new'}</SummaryRow>
-                      )}
-                      {fullIntake && <>
-                      <SummaryRow label="Date of birth">{intake.dob && usDate(intake.dob)}</SummaryRow>
-                      <SummaryRow label="Address">
-                        {(intake.street || intake.city || intake.zip) && [intake.street, intake.city, intake.state, intake.zip].filter(Boolean).join(', ')}
-                      </SummaryRow>
-                      <SummaryRow label="Emergency contact">{intake.emergencyName} · {intake.emergencyPhone}</SummaryRow>
-                      <SummaryRow label="Health history">
-                        {[...intake.conditions.filter((c) => c !== 'Other'), intake.conditions.includes('Other') && intake.conditionsOther].filter(Boolean).join(', ') || 'None checked'}
-                      </SummaryRow>
-                      <SummaryRow label="Areas of concern">{intake.concerns}</SummaryRow>
-                      <SummaryRow label="Medications">{intake.medications}</SummaryRow>
-                      <SummaryRow label="Pressure">{intake.pressure}</SummaryRow>
-                      <SummaryRow label="Focus on">{intake.focusAreas}</SummaryRow>
-                      <SummaryRow label="Avoid">{intake.avoidAreas}</SummaryRow>
-                      <SummaryRow label="Product allergies">
-                        {intake.hasAllergies === 'no' ? 'None'
-                          : [...intake.allergyItems.filter((a) => a !== 'Other'), intake.allergyOther].filter(Boolean).join(', ')}
-                      </SummaryRow>
-                      <SummaryRow label="Signed">{intake.signature} · {usDate(today)}</SummaryRow>
-                      </>}
+                      <SummaryRow label="Client">{clientType === 'new' ? 'New client' : 'Returning client'}</SummaryRow>
+                      <SummaryRow label="Name">{details.fullName}</SummaryRow>
+                      <SummaryRow label="Phone / Email">{details.phone} · {details.email}</SummaryRow>
                     </dl>
 
-                    {status === 'error' && (
-                      <p className="mt-6 text-sm text-red-700" role="alert">
-                        Something went wrong sending your booking. Please try again or contact me directly.
-                      </p>
-                    )}
-                    <NavButtons onBack={() => go(2)} onNext={confirm} nextLabel="Confirm booking" busy={status === 'sending'} />
+                    <NavButtons onBack={() => go(2)} nextLabel="Submission not connected" nextDisabled />
                   </div>
                 )}
               </div>
-            </>
-          )}
         </div>
       </section>
     </>

@@ -31,7 +31,7 @@ export function validateIntake(v) {
   if (!v.hasAllergies) e.hasAllergies = 'Please answer yes or no.'
   if (v.hasAllergies === 'yes' && v.allergyItems.length === 0 && !v.allergyOther.trim())
     e.allergyItems = 'Please check what you are sensitive to.'
-  if (v.allergyItems.includes('Other') && !v.allergyOther.trim()) e.allergyOther = 'Please describe the other sensitivity.'
+  if (v.hasAllergies === 'yes' && v.allergyItems.includes('Other') && !v.allergyOther.trim()) e.allergyOther = 'Please describe the other sensitivity.'
   if (!v.consent) e.consent = 'Please confirm you have read and agree.'
   if (!v.signature.trim()) e.signature = 'Please type your full name to sign.'
   else if (v.fullName.trim() && v.signature.trim().toLowerCase() !== v.fullName.trim().toLowerCase())

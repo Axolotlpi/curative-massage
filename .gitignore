@@ -25,3 +25,7 @@ dist-ssr
 
 # Claude Code local settings
 .claude
+
+# Browser test artifacts
+playwright-report/
+test-results/
