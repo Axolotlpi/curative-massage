@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTreatments } from '../lib/treatments'
-import { sessionLengths } from '../data/availability'
+import { useSiteSettings } from '../lib/siteSettings'
 import { getBookedSlots, formatDate, formatTime, formatDuration } from '../lib/booking'
 import DateTimePicker from '../components/booking/DateTimePicker'
 import BookingDetailsForm from '../components/booking/BookingDetailsForm'
@@ -80,10 +80,14 @@ export default function BookingPage() {
   const [params] = useSearchParams()
   const { treatments, loading: treatmentsLoading } = useTreatments()
 
+  const { settings, loading: settingsLoading } = useSiteSettings()
+  const { sessionLengths } = settings
+
   const [step, setStep] = useState(0)
   // Pre-selected from the Services page's "Book" link (?treatment=swedish); ignored if it doesn't match.
   const [treatmentId, setTreatmentId] = useState(params.get('treatment'))
-  const [duration, setDuration] = useState(sessionLengths[0])
+  const [chosenDuration, setDuration] = useState(null)
+  const duration = sessionLengths.includes(chosenDuration) ? chosenDuration : sessionLengths[0]
   const [slot, setSlot] = useState({ date: null, time: null })
   const [clientType, setClientType] = useState('') // 'new' | 'returning'
   const [booked, setBooked] = useState([])
@@ -211,7 +215,7 @@ export default function BookingPage() {
                       Intake is separate from booking. You can complete it at <Link to="/intake" className="underline underline-offset-4">the intake form</Link>.
                     </p>
 
-                    <NavButtons onNext={() => go(1)} nextDisabled={!treatment || !clientReady} />
+                    <NavButtons onNext={() => go(1)} nextDisabled={!treatment || !clientReady || settingsLoading} />
                   </div>
                 )}
 
@@ -223,7 +227,7 @@ export default function BookingPage() {
                       <p className="text-xs uppercase tracking-[0.1em] text-slate-blue/70">{treatment.title} · {formatDuration(duration)}</p>
                     </div>
                     <div className="mt-8">
-                      <DateTimePicker duration={duration} booked={booked} date={slot.date} time={slot.time} onChange={setSlot} />
+                      <DateTimePicker settings={settings} duration={duration} booked={booked} date={slot.date} time={slot.time} onChange={setSlot} />
                     </div>
                     <NavButtons onBack={() => go(0)} onNext={() => go(2)} nextDisabled={slot.time == null} />
                   </div>
@@ -254,7 +258,7 @@ export default function BookingPage() {
                           <p className="text-[10px] uppercase tracking-[0.15em] text-cream/60">Your appointment</p>
                           <p className="mt-2 font-display text-2xl uppercase tracking-wide text-white">{treatment.title}</p>
                           <p className="mt-2 text-sm uppercase tracking-[0.08em]">{appointmentLine}</p>
-                          <p className="mt-1 text-xs uppercase tracking-[0.08em] text-cream/65">{treatment.price} · San Antonio time</p>
+                          <p className="mt-1 text-xs uppercase tracking-[0.08em] text-cream/65">{treatment.price && `${treatment.price} · `}San Antonio time</p>
                         </div>
                         <button type="button" onClick={() => go(1)} className="text-xs uppercase tracking-[0.12em] text-cream/75 underline underline-offset-4 hover:text-white">
                           Change

@@ -12,9 +12,9 @@ function Arrow({ dir }) {
   )
 }
 
-export default function DateTimePicker({ duration, booked, date, time, onChange }) {
+export default function DateTimePicker({ settings, duration, booked, date, time, onChange }) {
   const today = studioNow().date
-  const last = lastBookableDate()
+  const last = lastBookableDate(settings)
   const [ty, tm] = today.split('-').map(Number)
   const [ly, lm] = last.split('-').map(Number)
   const initial = (date ?? today).split('-').map(Number)
@@ -34,12 +34,12 @@ export default function DateTimePicker({ duration, booked, date, time, onChange 
     const out = Array.from({ length: first }, () => null)
     for (let d = 1; d <= daysInMonth; d++) {
       const key = toKey(view.y, view.m, d)
-      out.push({ d, key, available: key >= today && getSlots(key, duration, booked).length > 0 })
+      out.push({ d, key, available: key >= today && getSlots(key, duration, booked, settings).length > 0 })
     }
     return out
-  }, [view, duration, booked, today])
+  }, [view, duration, booked, today, settings])
 
-  const slots = date ? getSlots(date, duration, booked) : []
+  const slots = date ? getSlots(date, duration, booked, settings) : []
   const morning = slots.filter((s) => s < 720)
   const afternoon = slots.filter((s) => s >= 720)
 

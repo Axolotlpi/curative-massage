@@ -16,16 +16,20 @@ const QUERY = `*[_type == "treatment" && visible != false] | order(order asc, ti
   price
 }`
 
-let cache = hasSanity ? null : localTreatments
+// Unfinished prices like "$XX–$XXX" are hidden until a real one is entered.
+const tidy = (list) => list.map((t) => (/XX/.test(t.price ?? '') ? { ...t, price: '' } : t))
+const localList = tidy(localTreatments)
+
+let cache = hasSanity ? null : localList
 let request = null
 
 function load() {
   request ??= import('./sanity')
     .then(({ sanity }) => sanity.fetch(QUERY))
-    .then((list) => (cache = list.filter((t) => t.id && t.title)))
+    .then((list) => (cache = tidy(list.filter((t) => t.id && t.title))))
     .catch((err) => {
       console.error('[treatments] could not load from Sanity, using local list', err)
-      return (cache = localTreatments)
+      return (cache = localList)
     })
   return request
 }

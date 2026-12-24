@@ -22,9 +22,11 @@ function Details({ treatment, compact = false }) {
       <p className={`${compact ? '' : 'mt-6'} max-w-xl text-xs uppercase leading-relaxed tracking-[0.1em] text-cream/90`}>
         {treatment.description}
       </p>
-      <p className={`${compact ? 'mt-4 text-lg' : 'mt-8 text-2xl'} font-display uppercase tracking-wide text-white`}>
-        Price: {treatment.price}
-      </p>
+      {treatment.price && (
+        <p className={`${compact ? 'mt-4 text-lg' : 'mt-8 text-2xl'} font-display uppercase tracking-wide text-white`}>
+          Price: {treatment.price}
+        </p>
+      )}
       <div className="mt-5">
         <Button href={`/book?treatment=${treatment.id}`} variant="ghost" className="-ml-4">
           Book <Chevron />
