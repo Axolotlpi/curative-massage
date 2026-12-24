@@ -1,13 +1,7 @@
 import { useState } from 'react'
-import { submitContact, topics, referralSources } from '../lib/contact'
+import { useSiteSettings } from '../lib/siteSettings'
+import { contactEnabled, submitContact, topics, referralSources } from '../lib/contact'
 import { Field, labelClass, inputClass } from '../components/form'
-
-// Placeholder contact details from the design. Replace with the real ones.
-const contactInfo = {
-  email: 'example@curativemassage.com',
-  phone: '+1 (000) 000-0000',
-  location: 'San Antonio, Texas',
-}
 
 const emptyForm = {
   firstName: '',
@@ -17,6 +11,7 @@ const emptyForm = {
   topic: '',
   referral: '',
   message: '',
+  company: '', // hidden spam trap; people never see it
 }
 
 function validate(values) {
@@ -55,6 +50,7 @@ function PinIcon() {
 }
 
 export default function ContactPage() {
+  const { settings: contactInfo } = useSiteSettings()
   const [values, setValues] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // idle | sending | sent | error
@@ -114,18 +110,22 @@ export default function ContactPage() {
             </p>
 
             <ul className="mt-10 space-y-5 text-sm uppercase tracking-[0.06em]">
-              <li className="flex items-center gap-4">
-                <MailIcon />
-                <a href={`mailto:${contactInfo.email}`} className="underline underline-offset-2 hover:opacity-75">
-                  {contactInfo.email}
-                </a>
-              </li>
-              <li className="flex items-center gap-4">
-                <PhoneIcon />
-                <a href={`tel:${contactInfo.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2 hover:opacity-75">
-                  {contactInfo.phone}
-                </a>
-              </li>
+              {contactInfo.email && (
+                <li className="flex items-center gap-4">
+                  <MailIcon />
+                  <a href={`mailto:${contactInfo.email}`} className="underline underline-offset-2 hover:opacity-75">
+                    {contactInfo.email}
+                  </a>
+                </li>
+              )}
+              {contactInfo.phone && (
+                <li className="flex items-center gap-4">
+                  <PhoneIcon />
+                  <a href={`tel:${contactInfo.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2 hover:opacity-75">
+                    {contactInfo.phone}
+                  </a>
+                </li>
+              )}
               <li className="flex items-center gap-4">
                 <PinIcon />
                 <span>{contactInfo.location}</span>
@@ -150,6 +150,14 @@ export default function ContactPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-9">
+              {!contactEnabled && (
+                <p className="rounded-xl border border-slate-blue/20 bg-white/25 px-5 py-4 text-xs uppercase leading-relaxed tracking-[0.06em]" role="note">
+                  Preview only — this form is not connected yet. Nothing is sent.
+                </p>
+              )}
+              <div className="hidden" aria-hidden="true">
+                <input type="text" tabIndex={-1} autoComplete="off" aria-label="Leave this empty" {...fieldProps('company')} />
+              </div>
               <div className="grid gap-9 sm:grid-cols-2 sm:gap-6">
                 <Field label="First name" name="firstName" error={errors.firstName}>
                   <input type="text" autoComplete="given-name" className={inputClass} {...fieldProps('firstName')} />
@@ -213,16 +221,16 @@ export default function ContactPage() {
 
               {status === 'error' && (
                 <p className="text-sm text-red-700" role="alert">
-                  Something went wrong sending your message. Please try again or email me directly.
+                  Something went wrong sending your message. Please try again{contactInfo.email && ' or email me directly'}.
                 </p>
               )}
 
               <button
                 type="submit"
-                disabled={status === 'sending'}
+                disabled={!contactEnabled || status === 'sending'}
                 className="rounded-lg border border-cream-light/60 bg-slate-blue px-4 py-2 text-sm uppercase tracking-wide text-cream shadow-sm transition hover:bg-slate-blue-dark disabled:opacity-60"
               >
-                {status === 'sending' ? 'Sending…' : 'Send'}
+                {!contactEnabled ? 'Submission not connected' : status === 'sending' ? 'Sending…' : 'Send'}
               </button>
             </form>
           )}

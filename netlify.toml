@@ -1,0 +1,23 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Public values, not secrets: they end up in the site's JavaScript either way.
+[build.environment]
+  VITE_SANITY_PROJECT_ID = "r83xatdb"
+  VITE_SANITY_DATASET = "production"
+  # Uncomment after a test message has shown up under Forms in the Netlify dashboard.
+  # VITE_CONTACT_FORM = "netlify"
+
+# Send every route to the app so links like /services work on refresh.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -19,7 +19,7 @@ npm run build
 
 - `/` home
 - `/services` massage services with the interactive treatments panel
-- `/contact` contact form (no backend yet, see `src/lib/contact.js`)
+- `/contact` contact form (Netlify Forms, off until tested; see Deploy)
 - `/book` booking preview: treatment, calendar and contact details; no health intake
 - `/intake` standalone health intake, consent and signature preview
 
@@ -40,16 +40,39 @@ npm test
 
 ## Deploy
 
-Hosted on Vercel. `vercel.json` sends every route to `index.html` so links like `/services` work on refresh.
+Hosted on Netlify; `netlify.toml` holds the build, public Sanity settings and route fallback.
+
+To turn on the contact form:
+
+1. In Netlify, open Forms and enable form detection, then redeploy.
+2. Post a test message to `/contact-form.html` and confirm it appears under Forms.
+3. Uncomment `VITE_CONTACT_FORM` in `netlify.toml`, and set up an email notification in Netlify.
+
+Don't skip step 2: without form detection a post can look successful and go nowhere.
 
 ## Content management (Sanity)
 
-Massage techniques (name, description, price, order, show/hide) are managed in Sanity:
-project `r83xatdb` (curative-massage-bodyworks), dataset `production`, document type `treatment`.
-The Studio's schema matches `sanity/schemaTypes/treatment.js` in this repo.
+Project `r83xatdb` (curative-massage-bodyworks), dataset `production`. Schemas are in `sanity/schemaTypes/`:
+
+- `treatment`: massage techniques (name, description, price, order, show/hide).
+- `siteSettings`: email, phone, location, weekly hours, days off, session lengths and booking rules.
+  One document, with the ID `siteSettings`. The Studio needs this schema added before it can be edited.
+
+Empty settings use the defaults in `src/data/`. An empty email or phone, and prices still
+written as `$XX`, are hidden on the site.
+
+To open settings as a single document in the Studio, use this in `sanity.config`:
+
+```js
+structureTool({
+  structure: (S) =>
+    S.list().title('Content').items([
+      S.listItem().title('Site settings').child(S.document().schemaType('siteSettings').documentId('siteSettings')),
+      S.documentTypeListItem('treatment'),
+    ]),
+})
+```
 
 - Local: `.env.local` sets `VITE_SANITY_PROJECT_ID` and `VITE_SANITY_DATASET` (see `.env.example`).
-- Vercel: the same two variables must be set in Project → Settings → Environment Variables.
-- Allowed origins (CORS): http://localhost:3333 (Studio), http://localhost:5173, https://curative-massage.vercel.app.
-  Add any custom domain there too when the site moves to one.
-- If Sanity can't be reached, the site falls back to the list in `src/data/treatments.js`.
+- Allowed origins (CORS): the live site's address must be added in the Sanity project's API settings,
+  or browsers can't load the content and the site shows the local defaults.

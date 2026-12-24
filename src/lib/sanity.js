@@ -1,5 +1,5 @@
-// Sanity connection. Turned on by adding these to a `.env.local` file (and to Vercel's
-// Environment Variables):
+// Sanity connection. Turned on by adding these to a `.env.local` file (Netlify gets them
+// from netlify.toml):
 //
 //   VITE_SANITY_PROJECT_ID=yourProjectId
 //   VITE_SANITY_DATASET=production

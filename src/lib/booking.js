@@ -3,15 +3,7 @@
 // Dates are plain 'YYYY-MM-DD' strings and times are minutes after midnight,
 // both in the studio's time zone, so a visitor's own time zone never shifts a slot.
 
-import {
-  businessTimeZone,
-  weeklyHours,
-  slotInterval,
-  bufferMinutes,
-  minNoticeHours,
-  bookingWindowDays,
-  blockedDates,
-} from '../data/availability'
+import { businessTimeZone, slotInterval } from '../data/availability'
 
 // ---------- date helpers ----------
 
@@ -60,13 +52,15 @@ export const formatDuration = (min) => (min % 60 ? `${Math.floor(min / 60)} hr $
 
 // ---------- availability ----------
 
-export const lastBookableDate = () => addDays(studioNow().date, bookingWindowDays)
+// `settings` comes from useSiteSettings() (src/lib/siteSettings.js).
+export const lastBookableDate = (settings) => addDays(studioNow().date, settings.bookingWindowDays)
 
 // Start times (in minutes) that are free on `dateKey` for a session of `duration` minutes.
 // `booked` = [{ date, start, duration }] of appointments already taken.
-export function getSlots(dateKey, duration, booked = []) {
+export function getSlots(dateKey, duration, booked, settings) {
+  const { weeklyHours, blockedDates, minNoticeHours, bufferMinutes } = settings
   const hours = weeklyHours[weekdayOf(dateKey)]
-  if (!hours || blockedDates.includes(dateKey) || dateKey > lastBookableDate()) return []
+  if (!hours || blockedDates.includes(dateKey) || dateKey > lastBookableDate(settings)) return []
 
   // Earliest allowed start, honouring the minimum notice.
   const now = studioNow()
@@ -92,8 +86,7 @@ export function getSlots(dateKey, duration, booked = []) {
 //   Later: fetch from Sanity, e.g. *[_type == "booking" && date >= $from && date <= $to]{date, start, duration}
 //
 // submitBooking: send the booking + intake form.
-//   Later: POST to a Vercel serverless function (e.g. /api/book) that emails the therapist
-//   (free tier: Resend) and/or saves the booking in Sanity. Keep API keys on the server, never here.
+//   Later: POST to the booking backend (planned: a Fieldbook app, see docs/booking-roadmap.md). Keep API keys on the server, never here.
 
 export async function getBookedSlots(/* fromKey, toKey */) {
   return []

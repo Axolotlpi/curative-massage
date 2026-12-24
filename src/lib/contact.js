@@ -1,24 +1,21 @@
-// Contact form submission.
+// Contact form submission through Netlify Forms.
 //
-// No backend is connected yet: this stub only waits briefly and logs the data,
-// so the form behaves like the real thing (loading → success).
+// Netlify finds the form from the static copy in public/contact-form.html, so its field
+// names must match the ones sent here. Submissions appear in the Netlify dashboard.
 //
-// To connect a backend later (PHP script, form service or CMS), replace the body
-// of submitContact with a real request, for example:
-//
-//   const res = await fetch('/api/contact.php', {
-//     method: 'POST',
-//     headers: { 'Content-Type': 'application/json' },
-//     body: JSON.stringify(data),
-//   })
-//   if (!res.ok) throw new Error('Could not send message')
-//
-// The form already shows an error message if this function throws.
+// Off unless VITE_CONTACT_FORM=netlify. Turn it on only after a test message has shown up
+// in Netlify: with form detection off, a post can look successful and go nowhere.
+
+export const contactEnabled = import.meta.env.VITE_CONTACT_FORM === 'netlify'
 
 export async function submitContact(data) {
-  await new Promise((resolve) => setTimeout(resolve, 600))
-  console.info('[contact] form submitted (no backend connected yet):', data)
-  return { ok: true }
+  if (!contactEnabled) throw new Error('Contact form is not connected')
+  const res = await fetch('/contact-form.html', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ 'form-name': 'contact', ...data }).toString(),
+  })
+  if (!res.ok) throw new Error(`Could not send message (${res.status})`)
 }
 
 export const topics = [

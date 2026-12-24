@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  Booking availability: edit these to match the therapist's schedule.
+//  Default booking availability. Sanity's "Site settings" overrides these.
 //  All placeholder values. Confirm the real hours with the client.
 // ─────────────────────────────────────────────────────────────
 
