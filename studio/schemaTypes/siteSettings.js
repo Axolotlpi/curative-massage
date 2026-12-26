@@ -1,7 +1,7 @@
 // Sanity Studio schema: one "Site settings" document for contact details, hours and
 // booking rules. The website reads it in src/lib/siteSettings.js. Anything left empty
 // uses the default in src/data/; an empty email or phone is hidden on the site.
-// Create this document with the ID "siteSettings" (see README).
+// sanity.config.js keeps it to a single document with the ID "siteSettings".
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/

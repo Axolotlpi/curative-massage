@@ -1,0 +1,22 @@
+# Used by the Studio's own Netlify project, whose base directory is set to "studio".
+[build]
+  command = "npm run build"
+  publish = "dist"
+  # Exit 0 skips the build. Skip when nothing in studio/ changed; always build a first deploy or a redeploy.
+  ignore = '[ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . || exit 1'
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex"
+    Referrer-Policy = "strict-origin-when-cross-origin"

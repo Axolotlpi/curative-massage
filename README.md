@@ -52,26 +52,29 @@ Don't skip step 2: without form detection a post can look successful and go nowh
 
 ## Content management (Sanity)
 
-Project `r83xatdb` (curative-massage-bodyworks), dataset `production`. Schemas are in `sanity/schemaTypes/`:
+Project `r83xatdb` (curative-massage-bodyworks), dataset `production`. The editing screen (Sanity Studio)
+is in `studio/`, with its own dependencies:
 
-- `treatment`: massage techniques (name, description, price, order, show/hide).
-- `siteSettings`: email, phone, location, weekly hours, days off, session lengths and booking rules.
-  One document, with the ID `siteSettings`. The Studio needs this schema added before it can be edited.
+```bash
+cd studio
+npm install
+npm run dev   # http://localhost:3333
+```
+
+- **Massage techniques:** name, description, price, order, show/hide.
+- **Site settings:** email, phone, location, weekly hours, days off, session lengths and booking rules.
 
 Empty settings use the defaults in `src/data/`. An empty email or phone, and prices still
 written as `$XX`, are hidden on the site.
 
-To open settings as a single document in the Studio, use this in `sanity.config`:
+Adding a field means changing the schema in `studio/schemaTypes/` and the code that reads it in `src/lib/`.
 
-```js
-structureTool({
-  structure: (S) =>
-    S.list().title('Content').items([
-      S.listItem().title('Site settings').child(S.document().schemaType('siteSettings').documentId('siteSettings')),
-      S.documentTypeListItem('treatment'),
-    ]),
-})
-```
+The Studio is a second Netlify project from this repo:
+
+1. Import the repo again in Netlify and set the base directory to `studio`. `studio/netlify.toml` has the rest.
+2. In the Sanity project's API settings, add the Studio's address as a CORS origin **with credentials allowed**.
+   Only the Studio needs credentials; leave them off for the public site.
+3. Editors sign in with their own Sanity account, which must be invited to the project.
 
 - Local: `.env.local` sets `VITE_SANITY_PROJECT_ID` and `VITE_SANITY_DATASET` (see `.env.example`).
 - Allowed origins (CORS): the live site's address must be added in the Sanity project's API settings,
